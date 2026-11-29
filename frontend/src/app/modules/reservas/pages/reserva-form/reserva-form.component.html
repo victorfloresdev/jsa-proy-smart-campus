@@ -1,8 +1,13 @@
 <div class="row justify-content-center">
-  <div class="col-md-8">
+  <div class="col-md-9">
     <div class="card shadow-sm">
-      <div class="card-header bg-white py-3">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h4 class="card-title mb-0"><i class="bi bi-calendar-plus me-2 text-primary"></i>Agendar Nueva Reserva</h4>
+        @if (sesionService.esAdmin()) {
+          <span class="badge bg-primary">Modo Administrador (Múltiple)</span>
+        } @else {
+          <span class="badge bg-secondary">Alumno (Máx. 2h/día · 1 ambiente)</span>
+        }
       </div>
       <div class="card-body">
         @if (mensajeError) {
@@ -13,52 +18,144 @@
         }
 
         <form [formGroup]="reservaForm" (ngSubmit)="guardar()">
-          <div class="mb-3">
-            <label class="form-label">Espacio Universitario</label>
-            <select 
-              class="form-select" 
-              formControlName="espacio" 
-              (change)="onEspacioChange()"
-              [class.is-invalid]="reservaForm.get('espacio')?.invalid && reservaForm.get('espacio')?.touched">
-              <option value="">-- Seleccionar Espacio --</option>
-              @for (esp of espacios; track esp.nombre) {
-                <option [value]="esp.nombre">{{ esp.nombre }} ({{ esp.tipo }})</option>
-              }
-            </select>
-            <div class="invalid-feedback">Debes elegir un espacio.</div>
-          </div>
+          @if (sesionService.esAdmin()) {
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Ambientes / Espacios (selección múltiple)</label>
+                <div class="border rounded p-2 bg-light">
+                  @for (esp of espacios; track esp.nombre) {
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [id]="'esp-' + esp.nombre"
+                        [checked]="espaciosMarcados.has(esp.nombre)"
+                        (change)="toggleEspacioAdmin(esp)">
+                      <label class="form-check-label" [for]="'esp-' + esp.nombre">
+                        {{ esp.nombre }} <small class="text-muted">({{ esp.tipo }})</small>
+                      </label>
+                    </div>
+                  }
+                </div>
+              </div>
 
-          <div class="row">
-            <div class="col-md-6 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Bloques Horarios (selección múltiple)</label>
+                <div class="border rounded p-2 bg-light">
+                  @for (bloque of bloques; track bloque) {
+                    <div class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [id]="'blk-' + bloque"
+                        [checked]="bloquesMarcados.has(bloque)"
+                        (change)="toggleBloqueAdmin(bloque)">
+                      <label class="form-check-label" [for]="'blk-' + bloque">
+                        {{ bloque }}
+                      </label>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Combinaciones a reservar ({{ slotsAdmin.length }})
+              </label>
+              @if (slotsAdmin.length === 0) {
+                <div class="text-muted small border rounded p-2">
+                  Selecciona al menos un ambiente y un bloque horario.
+                </div>
+              } @else {
+                <div class="d-flex flex-wrap gap-2">
+                  @for (slot of slotsAdmin; track slot.espacio + slot.bloqueHorario) {
+                    @let ocupado = slotOcupadoEnFecha(slot);
+                    <span
+                      class="badge d-inline-flex align-items-center gap-2 p-2"
+                      [class.bg-danger]="ocupado"
+                      [class.bg-primary]="!ocupado">
+                      <span>{{ slot.espacio }} · {{ slot.bloqueHorario }}</span>
+                      @if (ocupado) {
+                        <small>(Ocupado)</small>
+                      }
+                      <button
+                        type="button"
+                        class="btn-close btn-close-white"
+                        style="font-size: 0.6rem;"
+                        aria-label="Quitar"
+                        (click)="quitarSlotAdmin(slot)"></button>
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="mb-3">
               <label class="form-label">Fecha</label>
-              <input 
-                type="date" 
-                class="form-control" 
+              <input
+                type="date"
+                class="form-control"
                 formControlName="fecha"
                 [class.is-invalid]="reservaForm.get('fecha')?.invalid && reservaForm.get('fecha')?.touched">
               <div class="invalid-feedback">Ingresa una fecha válida.</div>
             </div>
+          } @else {
+            <div class="alert alert-light border d-flex justify-content-between align-items-center mb-3">
+              <span class="small">
+                <i class="bi bi-clock me-1 text-primary"></i>
+                Horas reservadas en esta fecha: <strong>{{ horasUsadasEnFecha() }} / 2 hrs</strong>
+              </span>
+              <span class="small text-muted">Solo 1 ambiente a la vez</span>
+            </div>
 
-            <div class="col-md-6 mb-3">
-              <label class="form-label">Bloque Horario</label>
-              <select 
-                class="form-select" 
-                formControlName="bloqueHorario"
-                [class.is-invalid]="reservaForm.get('bloqueHorario')?.invalid && reservaForm.get('bloqueHorario')?.touched">
-                <option value="">-- Seleccionar Horario --</option>
-                @for (bloque of bloques; track bloque) {
-                  <option [value]="bloque">{{ bloque }}</option>
+            <div class="mb-3">
+              <label class="form-label">Espacio Universitario</label>
+              <select
+                class="form-select"
+                formControlName="espacio"
+                (change)="onEspacioChange()"
+                [class.is-invalid]="reservaForm.get('espacio')?.invalid && reservaForm.get('espacio')?.touched">
+                <option value="">-- Seleccionar Espacio --</option>
+                @for (esp of espacios; track esp.nombre) {
+                  <option [value]="esp.nombre">{{ esp.nombre }} ({{ esp.tipo }})</option>
                 }
               </select>
-              <div class="invalid-feedback">Selecciona un bloque de horario.</div>
+              <div class="invalid-feedback">Debes elegir un espacio.</div>
             </div>
-          </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  formControlName="fecha"
+                  [class.is-invalid]="reservaForm.get('fecha')?.invalid && reservaForm.get('fecha')?.touched">
+                <div class="invalid-feedback">Ingresa una fecha válida.</div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Bloque Horario</label>
+                <select
+                  class="form-select"
+                  formControlName="bloqueHorario"
+                  [class.is-invalid]="reservaForm.get('bloqueHorario')?.invalid && reservaForm.get('bloqueHorario')?.touched">
+                  <option value="">-- Seleccionar Horario --</option>
+                  @for (bloque of bloques; track bloque) {
+                    <option [value]="bloque">{{ bloque }}</option>
+                  }
+                </select>
+                <div class="invalid-feedback">Selecciona un bloque de horario.</div>
+              </div>
+            </div>
+          }
 
           <div class="mb-3">
             <label class="form-label">Cantidad de Personas (mínimo 2, máximo 10)</label>
-            <input 
-              type="number" 
-              class="form-control" 
+            <input
+              type="number"
+              class="form-control"
               formControlName="cantidadPersonas"
               [class.is-invalid]="reservaForm.get('cantidadPersonas')?.invalid && reservaForm.get('cantidadPersonas')?.touched">
             <div class="invalid-feedback">La cantidad debe estar entre 2 y 10 personas.</div>
@@ -66,9 +163,9 @@
 
           <div class="mb-3">
             <label class="form-label">Motivo de la Reserva</label>
-            <textarea 
-              class="form-control" 
-              rows="3" 
+            <textarea
+              class="form-control"
+              rows="3"
               formControlName="motivo"
               placeholder="Describe la actividad a realizar..."
               [class.is-invalid]="reservaForm.get('motivo')?.invalid && reservaForm.get('motivo')?.touched"></textarea>
@@ -84,8 +181,12 @@
 
           <div class="d-flex justify-content-end gap-2">
             <a routerLink="/reservas" class="btn btn-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary" [disabled]="reservaForm.invalid || guardando">
-              <i class="bi bi-check-circle me-1"></i> Confirmar Reserva
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="reservaForm.invalid || guardando || (sesionService.esAdmin() && slotsAdmin.length === 0)">
+              <i class="bi bi-check-circle me-1"></i>
+              {{ sesionService.esAdmin() ? 'Confirmar Reservas (' + slotsAdmin.length + ')' : 'Confirmar Reserva' }}
             </button>
           </div>
         </form>

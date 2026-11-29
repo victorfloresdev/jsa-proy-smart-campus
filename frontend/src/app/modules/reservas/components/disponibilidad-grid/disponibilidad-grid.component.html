@@ -1,3 +1,29 @@
+@if (sesionService.esAdmin() && !esFechaPasada()) {
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-2 bg-light border rounded">
+    <span class="small text-muted">
+      <i class="bi bi-grid-3x3-gap me-1 text-primary"></i>
+      Modo Admin: selecciona múltiples ambientes y bloques horarios ({{ seleccionesAdmin().length }} seleccionados)
+    </span>
+    <div class="d-flex gap-2">
+      @if (seleccionesAdmin().length > 0) {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          (click)="limpiarSeleccionesAdmin()">
+          Limpiar
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          (click)="confirmarSeleccionesAdmin()">
+          <i class="bi bi-calendar-plus me-1"></i>
+          Reservar seleccionados ({{ seleccionesAdmin().length }})
+        </button>
+      }
+    </div>
+  </div>
+}
+
 <div class="table-responsive">
   <table class="table table-bordered align-middle text-center">
     <thead class="table-light">
@@ -19,28 +45,48 @@
           @for (bloque of bloques; track bloque) {
             @let res = obtenerReserva(item.nombre, bloque);
             @let usuarioOcupado = usuarioTieneReservaEnBloque(bloque);
+            @let limiteSuperado = alumnoSuperaLimiteDiario(bloque);
+            @let seleccionadoAdmin = estaSeleccionadoAdmin(item.nombre, bloque);
             <td>
               @if (res) {
                 <span class="badge bg-danger p-2" [title]="'Reservado por: ' + res.autor">
                   <i class="bi bi-x-circle me-1"></i> Ocupado
                 </span>
               } @else if (esFechaPasada()) {
-                <button 
-                  class="btn btn-sm btn-outline-secondary" 
-                  disabled 
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  disabled
                   title="No se pueden agendar reservas en fechas pasadas">
                   <i class="bi bi-clock-history me-1"></i> No disponible
                 </button>
               } @else if (usuarioOcupado) {
-                <button 
-                  class="btn btn-sm btn-outline-secondary" 
-                  disabled 
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  disabled
                   title="Ya tienes una reserva programada en este horario">
                   <i class="bi bi-person-slash me-1"></i> Tu agenda ocupada
                 </button>
+              } @else if (limiteSuperado) {
+                <button
+                  class="btn btn-sm btn-outline-warning text-dark"
+                  disabled
+                  title="Has alcanzado el límite máximo de 2 horas por día para alumnos">
+                  <i class="bi bi-hourglass-split me-1"></i> Límite 2h/día
+                </button>
+              } @else if (sesionService.esAdmin()) {
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-primary]="seleccionadoAdmin"
+                  [class.btn-outline-success]="!seleccionadoAdmin"
+                  (click)="onSeleccionar(item.nombre, item.tipo, bloque)">
+                  <i class="bi me-1" [class.bi-check-square-fill]="seleccionadoAdmin" [class.bi-plus-circle]="!seleccionadoAdmin"></i>
+                  {{ seleccionadoAdmin ? 'Seleccionado' : 'Disponible' }}
+                </button>
               } @else {
-                <button 
-                  class="btn btn-sm btn-outline-success" 
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-success"
                   (click)="onSeleccionar(item.nombre, item.tipo, bloque)">
                   <i class="bi bi-plus-circle me-1"></i> Disponible
                 </button>
