@@ -1,21 +1,25 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SesionService {
   private readonly STORAGE_KEY = 'smartcampus_usuario_activo';
+  readonly perfilAdmin = 'Administrador (Admin)';
 
   readonly perfilesDisponibles: string[] = [
     'Ana García (Ing. Sistemas)',
     'Luis Mendoza (Arquitectura)',
     'Carlos Rojas (Administración)',
     'Elena Vargas (Derecho)',
-    'Mg. Anthony Távara (Docente)'
+    'Mg. Anthony Távara (Docente)',
+    'Administrador (Admin)'
   ];
 
   private _usuarioActivo = signal<string>(this.obtenerUsuarioInicial());
   readonly usuarioActivo = this._usuarioActivo.asReadonly();
+  readonly esAdmin = computed(() => this._usuarioActivo() === this.perfilAdmin);
+  readonly rolActivo = computed<'admin' | 'alumno'>(() => (this.esAdmin() ? 'admin' : 'alumno'));
 
   private obtenerUsuarioInicial(): string {
     const guardado = localStorage.getItem(this.STORAGE_KEY);

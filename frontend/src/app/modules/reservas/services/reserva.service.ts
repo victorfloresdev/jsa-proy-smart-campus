@@ -1,7 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { Reserva, ESPACIOS_CAMPUS, BLOQUES_HORARIOS } from '../models/reserva.model';
+import {
+  Reserva,
+  CrearReservaMultiplePayload,
+  RespuestaReservaMultiple,
+  ESPACIOS_CAMPUS,
+  BLOQUES_HORARIOS,
+  calcularHorasBloque
+} from '../models/reserva.model';
 
 @Injectable({
   providedIn: 'root'
@@ -40,10 +47,18 @@ export class ReservaService {
     });
   }
 
-  crear(reserva: Omit<Reserva, 'id'>): Observable<Reserva> {
-    return this.http.post<Reserva>(this.apiUrl, reserva).pipe(
+  crear(
+    reserva: Omit<Reserva, 'id'> | CrearReservaMultiplePayload
+  ): Observable<Reserva | RespuestaReservaMultiple> {
+    return this.http.post<Reserva | RespuestaReservaMultiple>(this.apiUrl, reserva).pipe(
       tap(() => this.listar())
     );
+  }
+
+  horasReservadasPorUsuarioEnFecha(usuario: string, fecha: string): number {
+    return this._reservas()
+      .filter((r) => r.autor === usuario && r.fecha === fecha)
+      .reduce((total, r) => total + calcularHorasBloque(r.bloqueHorario), 0);
   }
 
   cancelar(id: number): Observable<void> {
