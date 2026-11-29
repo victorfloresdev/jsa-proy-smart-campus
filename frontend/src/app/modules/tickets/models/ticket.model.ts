@@ -13,4 +13,12 @@ export interface Ticket {
   autor: string;
 }
 
+export interface MovimientoTicket {
+  id: number;
+  ticketId: number;
+  ticketTitulo: string;
+  estado: EstadoTicket;
+  fechaHora: string;
+}
+
 export type NuevoTicket = Omit<Ticket, 'id'>;

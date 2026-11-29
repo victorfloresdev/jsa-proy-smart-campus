@@ -263,4 +263,75 @@
       }
     </div>
   }
+
+  <section class="card border-0 shadow-sm mt-4" aria-labelledby="historial-tickets-titulo">
+    <div class="card-header bg-white border-0 pt-3">
+      <h2 id="historial-tickets-titulo" class="h5 fw-bold mb-0">
+        <i class="bi bi-clock-history text-primary me-2"></i>Historial de movimientos
+      </h2>
+    </div>
+    <div class="card-body pt-2">
+      @if (ticketService.errorHistorial()) {
+        <div class="alert alert-danger mb-0" role="alert">
+          {{ ticketService.errorHistorial() }}
+        </div>
+      } @else if (ticketService.cargandoHistorial()) {
+        <div class="text-center py-4">
+          <div class="spinner-border spinner-border-sm text-primary" role="status">
+            <span class="visually-hidden">Cargando historial...</span>
+          </div>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Ticket</th>
+                <th scope="col">Estado reportado</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col" class="text-end">Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movimiento of ticketService.historial(); track movimiento.id) {
+                <tr>
+                  <td>
+                    <span class="fw-semibold">{{ movimiento.ticketTitulo }}</span>
+                    <span class="text-muted small d-block">Ticket #{{ movimiento.ticketId }}</span>
+                  </td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.bg-secondary]="movimiento.estado === 'Pendiente'"
+                      [class.bg-primary]="movimiento.estado === 'En Revisión'"
+                      [class.bg-success]="movimiento.estado === 'Resuelto'"
+                    >
+                      {{ movimiento.estado }}
+                    </span>
+                  </td>
+                  <td>{{ movimiento.fechaHora | date:'dd/MM/yyyy, HH:mm' }}</td>
+                  <td class="text-end">
+                    <a
+                      class="btn btn-outline-primary btn-sm"
+                      [routerLink]="['/tickets', movimiento.ticketId]"
+                      [attr.aria-label]="'Ver detalle del ticket ' + movimiento.ticketTitulo"
+                    >
+                      <i class="bi bi-eye me-sm-1"></i>
+                      <span class="d-none d-sm-inline">Ver ticket</span>
+                    </a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">
+                    Aún no hay movimientos de estado registrados.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
 </div>

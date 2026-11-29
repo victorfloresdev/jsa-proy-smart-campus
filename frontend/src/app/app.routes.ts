@@ -3,6 +3,7 @@ import { CafeteriaPanelComponent } from './modules/cafeteria/pages/cafeteria-pan
 import { PedidoFormComponent } from './modules/cafeteria/pages/pedido-form/pedido-form.component';
 import { TicketListComponent } from './modules/tickets/pages/ticket-list/ticket-list.component';
 import { TicketFormComponent } from './modules/tickets/pages/ticket-form/ticket-form.component';
+import { TicketDetailComponent } from './modules/tickets/pages/ticket-detail/ticket-detail.component';
 import { ObjetosTableroComponent } from './modules/objetos-perdidos/pages/objetos-tablero/objetos-tablero.component';
 import { ObjetoFormComponent } from './modules/objetos-perdidos/pages/objeto-form/objeto-form.component';
 import { ReservasVistaComponent } from './modules/reservas/pages/reservas-vista/reservas-vista.component';
@@ -16,6 +17,7 @@ export const routes: Routes = [
   { path: 'cafeteria/nuevo-pedido', component: PedidoFormComponent },
   { path: 'tickets', component: TicketListComponent },
   { path: 'tickets/nuevo', component: TicketFormComponent },
+  { path: 'tickets/:id', component: TicketDetailComponent },
   { path: 'objetos-perdidos', component: ObjetosTableroComponent },
   { path: 'objetos-perdidos/publicar', component: ObjetoFormComponent },
   { path: 'reservas', component: ReservasVistaComponent },

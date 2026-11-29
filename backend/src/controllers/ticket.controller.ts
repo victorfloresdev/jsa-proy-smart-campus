@@ -5,10 +5,34 @@ import {
   Ticket,
   PrioridadTicket,
   EstadoTicket,
+  MovimientoTicket,
 } from '../models/ticket.model';
 
 const PRIORIDADES_VALIDAS: PrioridadTicket[] = ['Baja', 'Media', 'Alta'];
 const ESTADOS_VALIDOS: EstadoTicket[] = ['Pendiente', 'En Revisión', 'Resuelto'];
+
+const registrarMovimiento = (
+  db: ReturnType<typeof getDb>,
+  ticket: Ticket,
+  estado: EstadoTicket
+): void => {
+  if (!db.historialTickets) {
+    db.historialTickets = [];
+  }
+
+  const movimiento: MovimientoTicket = {
+    id:
+      db.historialTickets.length > 0
+        ? Math.max(...db.historialTickets.map((item) => item.id)) + 1
+        : 1,
+    ticketId: ticket.id,
+    ticketTitulo: ticket.titulo,
+    estado,
+    fechaHora: new Date().toISOString(),
+  };
+
+  db.historialTickets.push(movimiento);
+};
 
 export function validarTicket(datos: any): { valido: boolean; mensaje?: string } {
   if (!datos.titulo || typeof datos.titulo !== 'string' || datos.titulo.trim().length < 5) {
@@ -88,6 +112,15 @@ export const obtenerTicketPorId = (req: Request, res: Response): void => {
   res.status(200).json(ticket);
 };
 
+export const listarMovimientosTickets = (_req: Request, res: Response): void => {
+  const movimientos = getDb().historialTickets || [];
+  res.status(200).json(
+    [...movimientos].sort(
+      (a, b) => new Date(b.fechaHora).getTime() - new Date(a.fechaHora).getTime()
+    )
+  );
+};
+
 // 3. POST /tickets
 export const crearTicket = (req: Request, res: Response): void => {
   const validacion = validarTicket(req.body);
@@ -121,6 +154,7 @@ export const crearTicket = (req: Request, res: Response): void => {
   };
 
   db.tickets.push(nuevoTicket);
+  registrarMovimiento(db, nuevoTicket, nuevoTicket.estado);
   saveDb(db);
 
   res.status(201).json(nuevoTicket);
@@ -144,6 +178,7 @@ export const actualizarTicket = (req: Request, res: Response): void => {
   }
 
   const ticketExistente = db.tickets![index];
+  const nuevoEstado = req.body.estado || ticketExistente.estado;
   const ticketActualizado: Ticket = {
     ...ticketExistente,
     titulo: req.body.titulo.trim(),
@@ -151,12 +186,15 @@ export const actualizarTicket = (req: Request, res: Response): void => {
     pabellon: req.body.pabellon.trim(),
     prioridad: req.body.prioridad,
     descripcion: req.body.descripcion.trim(),
-    estado: req.body.estado || ticketExistente.estado,
+    estado: nuevoEstado,
     fechaReporte: req.body.fechaReporte || ticketExistente.fechaReporte,
     autor: req.body.autor ? req.body.autor.trim() : ticketExistente.autor,
   };
 
   db.tickets![index] = ticketActualizado;
+  if (ticketActualizado.estado !== ticketExistente.estado) {
+    registrarMovimiento(db, ticketActualizado, ticketActualizado.estado);
+  }
   saveDb(db);
 
   res.status(200).json(ticketActualizado);
@@ -174,6 +212,7 @@ export const parchearTicket = (req: Request, res: Response): void => {
   }
 
   const ticket = db.tickets![index];
+  const estadoAnterior = ticket.estado;
 
   if (req.body.estado !== undefined) {
     if (!ESTADOS_VALIDOS.includes(req.body.estado)) {
@@ -208,6 +247,9 @@ export const parchearTicket = (req: Request, res: Response): void => {
   }
 
   db.tickets![index] = ticket;
+  if (ticket.estado !== estadoAnterior) {
+    registrarMovimiento(db, ticket, ticket.estado);
+  }
   saveDb(db);
 
   res.status(200).json(ticket);

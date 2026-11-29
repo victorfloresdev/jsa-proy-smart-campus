@@ -6,10 +6,12 @@ import {
   actualizarTicket,
   parchearTicket,
   eliminarTicket,
+  listarMovimientosTickets,
 } from '../controllers/ticket.controller';
 
 const router = Router();
 
+router.get('/historial', listarMovimientosTickets);
 router.get('/', listarTickets);
 router.get('/:id', obtenerTicketPorId);
 router.post('/', crearTicket);
