@@ -1,5 +1,46 @@
 import { Request, Response } from 'express';
-import { getDb, saveDb, Parada, RutaCarpooling } from '../models/carpooling.model';
+import { getDb, saveDb, MAX_CUPOS_RUTA, Parada, RutaCarpooling } from '../models/carpooling.model';
+
+export function convertirHoraAMinutos(hora: string): number {
+  const [horas, minutos] = hora.split(':').map(Number);
+  return horas * 60 + minutos;
+}
+
+export function validarOrdenParadas(
+  horaSalida: string,
+  paradas: any[]
+): { valido: boolean; mensaje?: string } {
+  const regexHora = /^([01]\d|2[0-3]):([0-5]\d)$/;
+  const horaSalidaMin = convertirHoraAMinutos(horaSalida);
+  let horaAnteriorMin = horaSalidaMin;
+
+  for (let i = 0; i < paradas.length; i++) {
+    const p = paradas[i];
+    if (!p?.lugar || typeof p.lugar !== 'string' || p.lugar.trim().length < 2) {
+      return { valido: false, mensaje: 'Cada parada debe tener un lugar válido (mínimo 2 caracteres)' };
+    }
+    if (!p?.horaAprox || typeof p.horaAprox !== 'string' || !regexHora.test(p.horaAprox)) {
+      return { valido: false, mensaje: 'Cada parada debe tener una hora aproximada válida (HH:MM)' };
+    }
+
+    const horaActualMin = convertirHoraAMinutos(p.horaAprox);
+    if (horaActualMin <= horaSalidaMin) {
+      return {
+        valido: false,
+        mensaje: `La hora aproximada de la parada #${i + 1} debe ser mayor a la hora de salida (${horaSalida})`
+      };
+    }
+    if (i > 0 && horaActualMin <= horaAnteriorMin) {
+      return {
+        valido: false,
+        mensaje: `La hora aproximada de la parada #${i + 1} debe ser mayor a la de la parada #${i}`
+      };
+    }
+    horaAnteriorMin = horaActualMin;
+  }
+
+  return { valido: true };
+}
 
 export function validarRuta(datos: any): { valido: boolean; mensaje?: string } {
   if (!datos.origen || typeof datos.origen !== 'string' || datos.origen.trim().length < 3) {
@@ -22,8 +63,8 @@ export function validarRuta(datos: any): { valido: boolean; mensaje?: string } {
     return { valido: false, mensaje: 'El vehículo es obligatorio (mínimo 3 caracteres)' };
   }
   const cupos = Number(datos.cupos);
-  if (isNaN(cupos) || cupos < 0 || cupos > 10) {
-    return { valido: false, mensaje: 'Los cupos deben ser un número entre 0 y 10' };
+  if (isNaN(cupos) || cupos < 0 || cupos > MAX_CUPOS_RUTA) {
+    return { valido: false, mensaje: `Los cupos deben ser un número entre 0 y ${MAX_CUPOS_RUTA}` };
   }
   const precio = Number(datos.precio);
   if (isNaN(precio) || precio < 0) {
@@ -38,13 +79,9 @@ export function validarRuta(datos: any): { valido: boolean; mensaje?: string } {
   if (datos.paradas !== undefined && !Array.isArray(datos.paradas)) {
     return { valido: false, mensaje: 'Las paradas deben ser una lista' };
   }
-  for (const p of datos.paradas || []) {
-    if (!p.lugar || typeof p.lugar !== 'string' || p.lugar.trim().length < 2) {
-      return { valido: false, mensaje: 'Cada parada debe tener un lugar válido (mínimo 2 caracteres)' };
-    }
-    if (!p.horaAprox || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(p.horaAprox)) {
-      return { valido: false, mensaje: 'Cada parada debe tener una hora aproximada válida (HH:MM)' };
-    }
+  const validacionParadas = validarOrdenParadas(datos.hora, datos.paradas || []);
+  if (!validacionParadas.valido) {
+    return validacionParadas;
   }
   return { valido: true };
 }
@@ -185,8 +222,8 @@ export const parchearRuta = (req: Request, res: Response) => {
     ruta.pasajeros.push(pasajero);
   } else if (req.body.cupos !== undefined) {
     const nuevosCupos = Number(req.body.cupos);
-    if (isNaN(nuevosCupos) || nuevosCupos < 0) {
-      return res.status(400).json({ mensaje: 'Cupos inválidos' });
+    if (isNaN(nuevosCupos) || nuevosCupos < 0 || nuevosCupos > MAX_CUPOS_RUTA) {
+      return res.status(400).json({ mensaje: `Los cupos deben ser un número entre 0 y ${MAX_CUPOS_RUTA}` });
     }
     ruta.cupos = nuevosCupos;
   }

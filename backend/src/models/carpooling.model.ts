@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 
+export const MAX_CUPOS_RUTA = 6;
+
 export interface Parada {
   lugar: string;
   horaAprox: string;
