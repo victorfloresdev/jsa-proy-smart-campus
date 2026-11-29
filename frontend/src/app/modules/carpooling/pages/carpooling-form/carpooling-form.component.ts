@@ -2,7 +2,12 @@ import { Component, OnInit, inject } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SesionService } from '../../../../core/services/sesion.service';
-import { Parada, RutaCarpooling } from '../../models/ruta-carpooling.model';
+import {
+  MAX_CUPOS_CARPOOLING,
+  Parada,
+  RutaCarpooling,
+  convertirHoraAMinutos
+} from '../../models/ruta-carpooling.model';
 import { CarpoolingService } from '../../services/carpooling.service';
 
 @Component({
@@ -26,6 +31,7 @@ export class CarpoolingFormComponent implements OnInit {
   errorBackend = '';
 
   readonly fechaHoy = this.obtenerFechaLocalHoy();
+  readonly maxCupos = MAX_CUPOS_CARPOOLING;
 
   form: FormGroup = this.fb.group(
     {
@@ -34,12 +40,12 @@ export class CarpoolingFormComponent implements OnInit {
       fecha: [this.fechaHoy, Validators.required],
       hora: ['', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)]],
       vehiculo: ['', Validators.required],
-      cupos: [3, [Validators.required, Validators.min(0)]],
+      cupos: [3, [Validators.required, Validators.min(0), Validators.max(MAX_CUPOS_CARPOOLING)]],
       precio: [5.0, [Validators.required, Validators.min(0)]],
       contacto: ['', [Validators.required, Validators.pattern(/^9\d{8}$/)]],
       paradas: this.fb.array([])
     },
-    { validators: this.validarFechaHoraFutura }
+    { validators: [this.validarFechaHoraFutura, this.validarHorariosParadas] }
   );
 
   // Obtiene la fecha de hoy en formato YYYY-MM-DD usando la hora local (evita desfase UTC)
@@ -61,6 +67,49 @@ export class CarpoolingFormComponent implements OnInit {
     if (isNaN(fechaRuta.getTime())) return null;
 
     return fechaRuta < new Date() ? { fechaPasada: true } : null;
+  }
+
+  // Valida que cada parada sea mayor a la hora de salida y a la parada anterior
+  private validarHorariosParadas(group: AbstractControl): ValidationErrors | null {
+    const horaSalida = group.get('hora')?.value;
+    const horaSalidaMin = convertirHoraAMinutos(horaSalida);
+    const paradasArray = group.get('paradas') as FormArray | null;
+
+    if (!paradasArray || paradasArray.length === 0) {
+      return null;
+    }
+
+    const errores: Record<number, string> = {};
+
+    for (let i = 0; i < paradasArray.length; i++) {
+      const horaActual = paradasArray.at(i)?.get('horaAprox')?.value;
+      const horaActualMin = convertirHoraAMinutos(horaActual);
+      if (horaActualMin === null) continue;
+
+      if (horaSalidaMin !== null && horaActualMin <= horaSalidaMin) {
+        errores[i] = 'La hora debe ser mayor a la hora de salida.';
+        continue;
+      }
+
+      if (i > 0) {
+        const horaAnterior = paradasArray.at(i - 1)?.get('horaAprox')?.value;
+        const horaAnteriorMin = convertirHoraAMinutos(horaAnterior);
+        if (horaAnteriorMin !== null && horaActualMin <= horaAnteriorMin) {
+          errores[i] = 'La hora debe ser mayor a la parada anterior.';
+        }
+      }
+    }
+
+    return Object.keys(errores).length > 0 ? { paradasHorarioInvalido: errores } : null;
+  }
+
+  obtenerErrorHoraParada(index: number): string | null {
+    const fila = this.paradas.at(index);
+    const control = fila?.get('horaAprox');
+    if (control?.errors?.['required'] || control?.errors?.['pattern']) {
+      return 'Selecciona una hora aproximada válida (HH:MM).';
+    }
+    return this.form.errors?.['paradasHorarioInvalido']?.[index] ?? null;
   }
 
   // Getter para acceso directo a controles del formulario

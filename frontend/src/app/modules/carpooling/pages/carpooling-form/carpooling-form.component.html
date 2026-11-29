@@ -123,18 +123,18 @@
 
             <!-- Cupos -->
             <div class="col-md-4">
-              <label for="cupos" class="form-label fw-semibold">Cupos disponibles *</label>
+              <label for="cupos" class="form-label fw-semibold">Cupos disponibles (máx. {{ maxCupos }}) *</label>
               <input
                 id="cupos"
                 type="number"
                 min="0"
-                max="10"
+                [max]="maxCupos"
                 class="form-control"
                 formControlName="cupos"
                 [class.is-invalid]="f['cupos'].errors && (f['cupos'].touched || enviado)"
               />
               @if (f['cupos'].errors && (f['cupos'].touched || enviado)) {
-                <div class="invalid-feedback">Indica un número válido de cupos (0 o más).</div>
+                <div class="invalid-feedback">Indica un número válido de cupos (entre 0 y {{ maxCupos }}).</div>
               }
             </div>
 
@@ -203,10 +203,13 @@
                       type="time"
                       class="form-control form-control-sm"
                       formControlName="horaAprox"
-                      [class.is-invalid]="fila.get('horaAprox')?.errors && (fila.get('horaAprox')?.touched || enviado)"
+                      [class.is-invalid]="
+                        (fila.get('horaAprox')?.errors && (fila.get('horaAprox')?.touched || enviado)) ||
+                        (form.errors?.['paradasHorarioInvalido']?.[$index] && (fila.get('horaAprox')?.touched || fila.get('horaAprox')?.dirty || f['hora'].touched || f['hora'].dirty || enviado))
+                      "
                     />
-                    @if (fila.get('horaAprox')?.errors && (fila.get('horaAprox')?.touched || enviado)) {
-                      <div class="invalid-feedback">Selecciona una hora aproximada válida.</div>
+                    @if (obtenerErrorHoraParada($index); as errorHora) {
+                      <div class="invalid-feedback">{{ errorHora }}</div>
                     }
                   </div>
 
