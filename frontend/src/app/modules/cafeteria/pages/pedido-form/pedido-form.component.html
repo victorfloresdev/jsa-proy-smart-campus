@@ -1,58 +1,145 @@
+
 <div class="formulario-container">
+
+  <!-- ENCABEZADO -->
   <header class="encabezado">
+
     <div>
-      <h1>🛒 Registrar nuevo pedido</h1>
-      <p>Selecciona un plato y la cantidad que deseas pedir.</p>
+
+      <h1>
+        🛒 Registrar nuevo pedido
+      </h1>
+
+      <p>
+        Selecciona un plato disponible y la cantidad que deseas pedir.
+      </p>
+
     </div>
 
-    <button type="button" class="btn-volver" (click)="volver()">
+    <button
+      type="button"
+      class="btn-volver"
+      (click)="volver()">
+
       ← Volver a Cafetería
+
     </button>
+
   </header>
 
-  <form [formGroup]="form" (ngSubmit)="guardarPedido()">
+  <!-- FORMULARIO -->
+  <form
+    [formGroup]="form"
+    (ngSubmit)="guardarPedido()">
 
-    <!-- Selección del plato -->
+    <!-- ================================== -->
+    <!-- SELECCIÓN DEL PLATO -->
+    <!-- ================================== -->
+
     <div class="campo">
-      <label for="plato">Plato del menú</label>
 
-      <select id="plato" formControlName="plato">
-        <option value="">Selecciona un plato</option>
+      <label for="plato">
+        Plato del menú
+      </label>
 
-        @for (plato of cafeteria.menuDelDia; track plato.plato) {
+      <select
+        id="plato"
+        formControlName="plato">
+
+        <option value="">
+          Selecciona un plato
+        </option>
+
+        @for (
+          plato of platosDisponibles;
+          track plato.plato
+        ) {
+
           <option [value]="plato.plato">
+
             {{ plato.plato }} -
+
             {{ plato.precio | currency:'PEN':'S/ ':'1.2-2' }}
+
           </option>
+
         }
+
       </select>
 
-      @if (form.controls['plato'].touched && form.controls['plato'].invalid) {
+      @if (
+        form.controls['plato'].touched &&
+        form.controls['plato'].invalid
+      ) {
+
         <small class="error">
           Debes seleccionar un plato.
         </small>
+
       }
+
+      @if (platosDisponibles.length === 0) {
+
+        <small class="error">
+          No hay platos disponibles actualmente.
+        </small>
+
+      }
+
     </div>
 
-    <!-- Detalles del plato seleccionado -->
-    @if (platoSeleccionado) {
-      <div class="detalle-plato">
-        <span>{{ platoSeleccionado.categoria }}</span>
+    <!-- ================================== -->
+    <!-- DETALLES DEL PLATO -->
+    <!-- ================================== -->
 
-        <h2>{{ platoSeleccionado.plato }}</h2>
+    @if (platoSeleccionado) {
+
+      <div class="detalle-plato">
+
+        <span>
+          {{ platoSeleccionado.categoria }}
+        </span>
+
+        <h2>
+          {{ platoSeleccionado.plato }}
+        </h2>
 
         <p>
-          Precio unitario:
+          Carta:
           <strong>
-            {{ platoSeleccionado.precio | currency:'PEN':'S/ ':'1.2-2' }}
+            {{ platoSeleccionado.carta }}
           </strong>
         </p>
+
+        <p>
+
+          Precio unitario:
+
+          <strong>
+
+            {{ platoSeleccionado.precio | currency:'PEN':'S/ ':'1.2-2' }}
+
+          </strong>
+
+        </p>
+
+        <span class="badge bg-success">
+          Disponible para pedir
+        </span>
+
       </div>
+
     }
 
-    <!-- Cantidad -->
+    <!-- ================================== -->
+    <!-- CANTIDAD -->
+    <!-- ================================== -->
+
     <div class="campo">
-      <label for="cantidad">Cantidad (máximo 5)</label>
+
+      <label for="cantidad">
+        Cantidad (máximo 5)
+      </label>
 
       <input
         id="cantidad"
@@ -62,42 +149,73 @@
         max="5"
       />
 
-      @if (form.controls['cantidad'].touched && form.controls['cantidad'].invalid) {
+      @if (
+        form.controls['cantidad'].touched &&
+        form.controls['cantidad'].invalid
+      ) {
+
         <small class="error">
           La cantidad debe estar entre 1 y 5.
         </small>
+
       }
+
     </div>
 
-    <!-- Observaciones opcionales -->
+    <!-- ================================== -->
+    <!-- OBSERVACIONES -->
+    <!-- ================================== -->
+
     <div class="campo">
-      <label for="observaciones">Observaciones (opcional)</label>
+
+      <label for="observaciones">
+        Observaciones (opcional)
+      </label>
 
       <textarea
         id="observaciones"
         formControlName="observaciones"
         rows="3"
-        placeholder="Ej. Sin cebolla, poca sal..."
-      ></textarea>
+        placeholder="Ej. Sin cebolla, poca sal...">
+
+      </textarea>
+
     </div>
 
-    <!-- Total -->
+    <!-- ================================== -->
+    <!-- TOTAL -->
+    <!-- ================================== -->
+
     <div class="resumen">
-      <span>Total del pedido</span>
+
+      <span>
+        Total del pedido
+      </span>
 
       <strong>
         {{ total | currency:'PEN':'S/ ':'1.2-2' }}
       </strong>
+
     </div>
 
-    <!-- Botón para guardar -->
+    <!-- ================================== -->
+    <!-- REGISTRAR -->
+    <!-- ================================== -->
+
     <button
       type="submit"
       class="btn-guardar"
-      [disabled]="guardando || form.invalid || !platoSeleccionado"
-    >
+      [disabled]="
+        guardando ||
+        form.invalid ||
+        !platoSeleccionado ||
+        !cafeteria.estaDisponible(platoSeleccionado)
+      ">
+
       {{ guardando ? 'Registrando...' : 'Registrar pedido' }}
+
     </button>
 
   </form>
+
 </div>

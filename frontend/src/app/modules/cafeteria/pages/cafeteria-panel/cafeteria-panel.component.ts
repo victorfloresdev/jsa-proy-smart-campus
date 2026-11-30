@@ -1,9 +1,18 @@
-import { Component, OnInit, computed } from '@angular/core';
+
+import {
+  Component,
+  OnInit,
+  computed
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { CafeteriaService } from '../../services/cafeteria.service';
-import { PlatoCardComponent } from '../../components/plato-card/plato-card.component';
+
+import {
+  PlatoCardComponent
+} from '../../components/plato-card/plato-card.component';
 
 @Component({
   selector: 'app-cafeteria-panel',
@@ -17,7 +26,10 @@ import { PlatoCardComponent } from '../../components/plato-card/plato-card.compo
 })
 export class CafeteriaPanelComponent implements OnInit {
 
-  // Indicadores calculados automáticamente
+  // ==========================================
+  // INDICADORES
+  // ==========================================
+
   readonly pedidosTotales = computed(
     () => this.cafeteria.pedidos().length
   );
@@ -44,23 +56,63 @@ export class CafeteriaPanelComponent implements OnInit {
     this.cafeteria.listar();
   }
 
+  // ==========================================
+  // NAVEGACIÓN
+  // ==========================================
+
   nuevoPedido(): void {
-    this.router.navigate(['/cafeteria/nuevo-pedido']);
+
+    this.router.navigate([
+      '/cafeteria/nuevo-pedido'
+    ]);
+
   }
 
   nuevoPedidoConPlato(nombre: string): void {
-    this.router.navigate(['/cafeteria/nuevo-pedido'], {
-      queryParams: { plato: nombre }
-    });
+
+    const plato = this.cafeteria.menuDelDia.find(
+      item => item.plato === nombre
+    );
+
+    if (
+      !plato ||
+      !this.cafeteria.estaDisponible(plato)
+    ) {
+
+      alert('Este plato no está disponible para hoy.');
+      return;
+
+    }
+
+    this.router.navigate(
+      ['/cafeteria/nuevo-pedido'],
+      {
+        queryParams: {
+          plato: nombre
+        }
+      }
+    );
+
   }
 
+  // ==========================================
+  // PEDIDOS
+  // ==========================================
+
   marcarEntregado(id: number): void {
+
     this.cafeteria.marcarEntregado(id).subscribe();
+
   }
 
   eliminarPedido(id: number): void {
+
     if (confirm('¿Deseas cancelar este pedido?')) {
+
       this.cafeteria.eliminar(id).subscribe();
+
     }
+
   }
+
 }
